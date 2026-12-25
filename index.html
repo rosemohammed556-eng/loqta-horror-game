@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#08080b">
+<title>الطابق اللي مش موجود — قصة رعب تفاعلية</title>
+<meta name="description" content="قصة رعب تفاعلية بالمصري: عمارة قديمة، شقة ٣٠٣، وشنطة لازم تتسلّم. قراراتك هي اللي تحدد النهاية.">
+<style>
+  :root{
+    --bg:#08080b; --panel:#101016; --panel2:#15151d; --line:#25252f;
+    --ink:#ece7db; --dim:#a29b8e; --accent:#c0392b; --gold:#d9b25f;
+    --radius:16px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Segoe UI","Noto Naskh Arabic","Noto Sans Arabic",Tahoma,system-ui,sans-serif;
+    -webkit-tap-highlight-color:transparent; overflow:hidden;
+    text-rendering:optimizeLegibility;
+  }
+  #grain{position:fixed; inset:0; width:100%; height:100%; opacity:.085; pointer-events:none; z-index:3; mix-blend-mode:screen}
+  .vignette{
+    position:fixed; inset:0; pointer-events:none; z-index:2;
+    background:radial-gradient(120% 85% at 50% 35%, rgba(0,0,0,0) 40%, rgba(0,0,0,.55) 78%, rgba(0,0,0,.88) 100%);
+  }
+  .flick{position:fixed; inset:0; background:#fff; opacity:0; pointer-events:none; z-index:4}
+  .flick.on{animation:flick .42s steps(2,end) 1}
+  @keyframes flick{0%{opacity:0}18%{opacity:.11}34%{opacity:0}52%{opacity:.06}70%{opacity:0}100%{opacity:0}}
+
+  .app{
+    position:fixed; inset:0; z-index:1; display:flex; flex-direction:column;
+    padding-top:env(safe-area-inset-top); padding-bottom:env(safe-area-inset-bottom);
+  }
+  .app.shake{animation:shake .55s cubic-bezier(.36,.07,.19,.97) 1}
+  @keyframes shake{
+    10%{transform:translate3d(-2px,1px,0) rotate(-.25deg)}
+    30%{transform:translate3d(3px,-2px,0) rotate(.3deg)}
+    50%{transform:translate3d(-3px,1px,0) rotate(-.2deg)}
+    70%{transform:translate3d(2px,-1px,0) rotate(.15deg)}
+    90%{transform:translate3d(-1px,1px,0) rotate(-.1deg)}
+    100%{transform:none}
+  }
+
+  header.bar{
+    flex:0 0 auto; display:flex; align-items:center; justify-content:space-between; gap:10px;
+    padding:11px 15px; border-bottom:1px solid var(--line); background:rgba(8,8,11,.86);
+    backdrop-filter:blur(6px);
+  }
+  .brand{display:flex; align-items:center; gap:9px; min-width:0}
+  .dot{width:8px; height:8px; border-radius:50%; background:var(--accent); box-shadow:0 0 0 0 rgba(192,57,43,.55); animation:pulse 2.6s infinite; flex:0 0 auto}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(192,57,43,.5)}70%{box-shadow:0 0 0 9px rgba(192,57,43,0)}100%{box-shadow:0 0 0 0 rgba(192,57,43,0)}}
+  .brand b{font-size:14.5px; font-weight:600; letter-spacing:.2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .chip{
+    flex:0 0 auto; font:inherit; font-size:13px; color:var(--ink); background:var(--panel);
+    border:1px solid var(--line); border-radius:999px; padding:7px 12px; cursor:pointer;
+  }
+  .chip[aria-pressed="true"]{border-color:#3a4a3a; color:#cfe8cf; background:#122016}
+
+  main.stage{flex:1 1 auto; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:20px 16px 10px; overscroll-behavior:contain}
+  .wrap{max-width:640px; margin:0 auto}
+
+  .kicker{
+    margin:0 0 10px; font-size:12.5px; letter-spacing:1.4px; color:var(--gold);
+    text-transform:none; opacity:.9;
+  }
+  .text p{
+    margin:0 0 15px; font-size:17.5px; line-height:1.95; color:#e3ddd0;
+    word-wrap:break-word; overflow-wrap:anywhere;
+  }
+  .text p:first-child{color:#f2ecdf}
+  .text p.whisper{color:#b9b0a1; font-size:16px; padding-right:12px; border-right:2px solid #2e2e38}
+  .text p.dread{color:#e6c9c3}
+  .fade{animation:fade .55s ease both}
+  @keyframes fade{from{opacity:0; transform:translateY(6px)}to{opacity:1; transform:none}}
+
+  .choices{display:flex; flex-direction:column; gap:11px; margin:22px 0 8px}
+  .choice{
+    width:100%; text-align:right; font:inherit; font-size:16.5px; line-height:1.65;
+    color:#f1ebdf; background:linear-gradient(180deg,#16161f,#111119);
+    border:1px solid var(--line); border-right:3px solid #3a3a47;
+    border-radius:14px; padding:14px 15px; cursor:pointer;
+    transition:transform .12s ease, border-color .12s ease, background .12s ease;
+    min-height:52px;
+  }
+  .choice:active{transform:scale(.985); border-right-color:var(--accent); background:#1b1b24}
+  .choice:focus-visible{outline:2px solid var(--gold); outline-offset:2px}
+  .choice .n{color:var(--gold); font-size:13px; margin-inline-end:8px; opacity:.75}
+
+  footer.foot{
+    flex:0 0 auto; display:flex; align-items:center; justify-content:space-between; gap:10px;
+    padding:10px 16px calc(10px + env(safe-area-inset-bottom));
+    border-top:1px solid var(--line); font-size:12.5px; color:var(--dim); background:rgba(8,8,11,.9);
+  }
+  .foot .mid{opacity:.55}
+
+  .ending{animation:fade .7s ease both}
+  .ending .ekicker{font-size:12.5px; letter-spacing:1.6px; color:var(--accent); margin:0 0 8px}
+  .ending h1{font-size:25px; line-height:1.45; margin:0 0 16px; color:#f6f0e2}
+  .ending .text p{font-size:17px}
+  .meta{
+    display:flex; flex-wrap:wrap; gap:8px; margin:18px 0 6px;
+  }
+  .pill{font-size:12.5px; color:var(--dim); border:1px solid var(--line); background:var(--panel); border-radius:999px; padding:6px 11px}
+  .restart{
+    width:100%; font:inherit; font-size:17px; font-weight:600; color:#0a0a0d;
+    background:linear-gradient(180deg,#e6c477,#cfa64e); border:0; border-radius:15px;
+    padding:16px; margin:18px 0 6px; cursor:pointer; min-height:56px;
+  }
+  .restart:active{transform:scale(.99)}
+  .hint{font-size:12.5px; color:var(--dim); text-align:center; margin:10px 0 22px; line-height:1.8}
+
+  @media (prefers-reduced-motion: reduce){
+    .app.shake{animation:none}
+    .dot{animation:none}
+    .fade,.ending{animation:none}
+  }
+  @media (max-width:360px){
+    .text p{font-size:16.5px}
+    .choice{font-size:15.5px}
+    .ending h1{font-size:22px}
+  }
+</style>
+</head>
+<body>
+<canvas id="grain" aria-hidden="true"></canvas>
+<div class="vignette" aria-hidden="true"></div>
+<div class="flick" id="flick" aria-hidden="true"></div>
+
+<div class="app" id="app">
+  <header class="bar">
+    <div class="brand"><span class="dot" aria-hidden="true"></span><b>الطابق اللي مش موجود</b></div>
+    <button class="chip" id="soundBtn" type="button" aria-pressed="false" aria-label="تشغيل أو قفل الصوت">🔇 الصوت مقفول</button>
+  </header>
+
+  <main class="stage" id="stage">
+    <div class="wrap" id="wrap">
+      <section id="scene" aria-live="polite"></section>
+    </div>
+  </main>
+
+  <footer class="foot">
+    <span id="counter">قراراتك: 0</span>
+    <span class="mid">همس القاهرة</span>
+    <span id="seen">نهايات اكتشفتها: 0/4</span>
+  </footer>
+</div>
+
+<noscript><p style="padding:20px;color:#eee">اللعبة محتاجة جافاسكريبت شغال في المتصفح.</p></noscript>
+
+<script id="story">
+window.STORY = {
+  start: "n_start",
+  endingsTotal: 4,
+  nodes: {
+
+    n_start: {
+      kicker: "عمارة رقم ٧ — شارع الجيش — ١١:١٥ بالليل",
+      text: [
+        "شنطة خالتك تقيلة في إيدك. ورقة صغيرة لزقتها على الشنطة ببلاستر: «الدور التالت — شقة ٣٠٣».",
+        "لمبة المدخل بتقرمش، وريحة مية ورد قديمة مالية المكان. تحت السلم في ضلمة ساكنة، وفي ركن الضلمة واحد قاعد على كرسي، مش بتبان ملامحه.",
+        "لوحة الأسانسير النحاس فيها زرار واحد مضيء: ٣. الباقي مطفي، أو مش موجود أصلاً."
+      ],
+      choices: [
+        { t: "اركب الأسانسير", to: "n_elev" },
+        { t: "اطلع السلم على رجلك", to: "n_stairs" },
+        { t: "روح للراجل القاعد في الضلمة", to: "n_bawab" }
+      ]
+    },
+
+    n_elev: {
+      kicker: "الأسانسير",
+      shake: true,
+      text: [
+        "باب الأسانسير بيتقفل لوحده قبل ما تدوس.",
+        "جوه: مراية قديمة، تراب مبلول، ولمبة صفرا بترعش. بتدوس ٣.",
+        "الأسانسير يطلع، يعدي التاني ببطء... وبعدين يفضل يطلع. الأرقام فوق الباب بتلف: ٣، ٤، ٥... والدور اللي بعده مكتوب على اللوحة «٧»."
+      ],
+      choices: [
+        { t: "دوس زرار الوقوف", to: "n_corridor", set: ["stopped_elev"] },
+        { t: "استنى وشوف هو رايح فين", to: "n_elev_top", set: ["waited"] },
+        { t: "افتح الباب بإيدك", to: "n_elev_force", set: ["forced"], sfx: "thud" }
+      ]
+    },
+
+    n_elev_top: {
+      kicker: "فوق",
+      text: [
+        "الأسانسير بيقف. الباب بيفتح على حيطة طوب، مش على دور.",
+        "وفي الحيطة، على ارتفاع وشك، خربشة بإيد: «مفيش طالع. نزّل.»",
+        "الباب بيتقفل، والأسانسير ينزل لوحده لحد ٣. المرة دي بيفتح على كوريدور."
+      ],
+      choices: [ { t: "اطلع من الأسانسير", to: "n_corridor" } ]
+    },
+
+    n_elev_force: {
+      kicker: "بين الدورين",
+      shake: true,
+      text: [
+        "بتحشر صوابعك في الباب وبتفتحه.",
+        "الأسانسير واقف بين دورين: فوق راسك سقف الكابينة، وتحتك سواد. وبيت الباب على وشك.",
+        "بتنط للكوريدور. رجلك بتزحلق في حاجة مبلولة، وبتلحق تمسك في حديد الباب.",
+        "الأسانسير وراك بيقفل، وبينطفي جواه النور."
+      ],
+      choices: [ { t: "كمل", to: "n_corridor" } ]
+    },
+
+    n_stairs: {
+      kicker: "السلم",
+      text: [
+        "السلم حجر ودرابزين خشب. كل دور فيه لمبة، وكل لمبة مطفية إلا اللي في النص.",
+        "بتعدي الأول. التاني. وفي التالت، بتسمع صوت جرس ورا باب — جرس قديم، بيدق مرة واحدة وبيسكت.",
+        "الباب رقم ٣٠٣ قدامك في آخر الكوريدور، مفتوح شبر."
+      ],
+      choices: [
+        { t: "كمّل للشقة ٣٠٣", to: "n_corridor" },
+        { t: "قف واسمع الجرس", to: "n_corridor", set: ["heard_bell"] },
+        { t: "انزل وامشي من العمارة", to: "n_stairs_loop" }
+      ]
+    },
+
+    n_stairs_loop: {
+      kicker: "نازل",
+      shake: true,
+      text: [
+        "بتنزل. دور، دور، دور.",
+        "بعد تلات دواير بتوقف. الكوريدور اللي قدامك هو نفسه: لمبة في النص، درابزين خشب، وباب رقم ٣٠٣ مفتوح شبر.",
+        "فوق راسك، صوت جرس بيدق مرة واحدة، وبعدين بيسكت."
+      ],
+      choices: [ { t: "كمل", to: "n_corridor", set: ["tried_leave"] } ]
+    },
+
+    n_bawab: {
+      kicker: "الراجل اللي في الضلمة",
+      text: [
+        "الراجل بيرفع راسه ببطء. وشه نضيف بشكل غلط، زي وش حد متصور ومطبوع.",
+        "«الدور التالت؟» بيقول، «الدور دا مقفول من سنين. مفيش حد ساكن في ٣٠٣.»",
+        "وبعدين بيبص على الشنطة في إيدك، وبيبتسم ابتسامة صغيرة، ويسكت."
+      ],
+      choices: [
+        { t: "ليه مقفول؟", to: "n_bawab_why", set: ["asked_bawab"] },
+        { t: "وريني الأسانسير", to: "n_elev" },
+        { t: "اطلع السلم من غير كلام", to: "n_stairs" }
+      ]
+    },
+
+    n_bawab_why: {
+      kicker: "الراجل اللي في الضلمة",
+      text: [
+        "«عشان اللي بيطلع مابينزلش.»",
+        "بيقولها وهو بيبص في الأرض، وبعدين بيرجع لقعدته زي ما كان، كأنه مكنش بيتكلم من أساسه.",
+        "لمبة المدخل بتطفي وتنور. لما نورت، الكرسي كان فاضي."
+      ],
+      choices: [ { t: "اطلع", to: "n_corridor" } ]
+    },
+
+    n_corridor: {
+      kicker: "الدور التالت",
+      text: [
+        "الكوريدور أطول من اللي شوفته من بره. لمبة واحدة شغالة في النص، وبتقرمش كل شوية زي ما حد بيعدي تحتها.",
+        "الباب ٣٠٣ مفتوح شبر. النور جوه مش شغال. من الفتحة بيطلع ريحة عود، وبرد.",
+        "وفي آخر الكوريدور مراية طويلة على الحيطة. وفي المراية حاجة غلط."
+      ],
+      extra: [
+        { flag: "heard_bell", text: "الجرس اللي سمعته في السلم لسه بيرن، كأنه جوه ودانك مش بره." },
+        { flag: "tried_leave", text: "رجلك لسه بتوجعك من الدرج اللي مش نازل، والسلم وراك بقى حيطة." }
+      ],
+      choices: [
+        { t: "ادخل الشقة ٣٠٣", to: "n_flat" },
+        { t: "دوس جرس ٣٠٣", to: "n_bell" },
+        { t: "ابص في المراية", to: "n_mirror" }
+      ]
+    },
+
+    n_bell: {
+      kicker: "الجرس",
+      shake: true,
+      text: [
+        "بتدوس الجرس. الصوت مش طالع من الشقة، طالع من ورا ودانك — جوه راسك.",
+        "حد بيمشي ورا الباب. بيقف.",
+        "الباب بيفتح شبر كمان، وبعدين شبر كمان، وبعدين بيسيب نفسه."
+      ],
+      choices: [
+        { t: "ادخل", to: "n_flat" },
+        { t: "استنى في مكانك", to: "n_flat", set: ["waited_door"] },
+        { t: "انزل السلم تجري", to: "n_stairs_loop" }
+      ]
+    },
+
+    n_mirror: {
+      kicker: "المراية",
+      text: [
+        "في المراية: أنت. بس متأخر بنص ثانية، زي ما تكون بتتفرج على تسجيل.",
+        "والشنطة في الانعكاس مش في إيدك. هي في إيد حد واقف وراك، ووشه مش بيبان، وهدومه مبلولة.",
+        "بتشم ريحة عود، وبتلاقي نفسك بتبص في المراية من غير ما تتنفس."
+      ],
+      choices: [
+        { t: "الف ورا", to: "n_mirror_turn" },
+        { t: "المس المراية", to: "n_mirror_touch", set: ["touched_mirror"], sfx: "thud" },
+        { t: "اكسر المراية", to: "n_mirror_break", set: ["broke_mirror"], shake: true }
+      ]
+    },
+
+    n_mirror_turn: {
+      kicker: "ورا",
+      text: [
+        "بتلف. مفيش حد.",
+        "بتلف للمراية تاني. الانعكاس لسه فيه إيد على كتفك.",
+        "وبعدين الإيد بتشيل الشنطة من الانعكاس، وبتدخل بيها في الضلمة اللي جوه المراية."
+      ],
+      choices: [ { t: "ابعد عن المراية", to: "n_flat", set: ["saw_hand"] } ]
+    },
+
+    n_mirror_touch: {
+      kicker: "الزجاج",
+      shake: true,
+      text: [
+        "الزجاج دافي. دافي بشكل مش طبيعي، زي جلد حد.",
+        "الانعكاس بيميل ناحيتك وبيحط جبهته على جبهتك من جوه الزجاج.",
+        "وبتسمع صوتك إنت، من جوه المراية، بيقول: «متتأخرش تاني.»"
+      ],
+      choices: [ { t: "اسحب إيدك", to: "n_flat" } ]
+    },
+
+    n_mirror_break: {
+      kicker: "الزجاج",
+      shake: true,
+      text: [
+        "بتضرب المراية بكعب إيدك. الزجاج بيتكسر، بس من غير صوت.",
+        "الشظايا بتنزل على الأرض وبتقف في الهوا قبل ما تلمس البلاط، وبعدين بتقع كلها في نفس اللحظة بصوت واحد.",
+        "في كل شظية، انعكاس صغير ليك، وكل واحد فيهم واقف في مكان مختلف."
+      ],
+      choices: [ { t: "ابعد", to: "n_flat" } ]
+    },
+
+    n_flat: {
+      kicker: "شقة ٣٠٣",
+      text: [
+        "الأثاث القديم مغطى بملاءات بيضا. ريحة عود ومية ورد، وساعة حيطة واقفة على ١١:١٥.",
+        "على الطرابيزة في النص، شنطة تانية. نفس شنطتك بالظبط: نفس اللون، نفس البلاستر، ونفس الورقة.",
+        "وفي المطبخ، درج بيتقفل بالراحة، زي ما حد سابه لما سمعك.",
+        "ورا الشقة، أوضة بابها موارب والنور فيها شغال."
+      ],
+      extra: [
+        { flag: "waited_door", text: "الباب اللي وراك لسه مفتوح شبر. أنت متأكد إنك قفلته." }
+      ],
+      choices: [
+        { t: "نادي: يا خالتي", to: "n_oldwoman" },
+        { t: "ادخل الأوضة اللي النور فيها شغال", to: "n_room" },
+        { t: "افتح الشنطة التانية", to: "n_bag" }
+      ]
+    },
+
+    n_room: {
+      kicker: "أوضة النوم",
+      text: [
+        "حيطة كاملة صور. نفس الست في كل صورة، بسنين مختلفة: مرة شابة، مرة عجوز، مرة واقفة في نفس الكوريدور.",
+        "آخر صورة كبيرة ومصفرّة: الست واقفة، وجنبها أنت، ببدلة مش بتاعتك، وبتاريخ تحت الصورة.",
+        "تحت الصورة ورقة مطوية على وشها، وفي الدرج اللي جنبك حاجة بتتحرك."
+      ],
+      choices: [
+        { t: "اقرا الورقة", to: "n_paper", set: ["read_paper"] },
+        { t: "افتح الدولاب", to: "n_wardrobe", set: ["opened_wardrobe"] },
+        { t: "اطلع من الأوضة بسرعة", to: "n_oldwoman" }
+      ]
+    },
+
+    n_paper: {
+      kicker: "الورقة",
+      shake: true,
+      text: [
+        "إيصال استلام، بخط إيد قديم: «شنطة سلمى — استُلمت ١١:١٥».",
+        "وتحته، بخط تاني مختلف: «التاريخ: {TODAY} — قبل خمس سنين».",
+        "وفي الآخر، على السطر اللي مخصص للتوقيع: اسمك، مكتوب صح، ومكتوب من خمس سنين."
+      ],
+      choices: [ { t: "كمّل", to: "n_oldwoman" } ]
+    },
+
+    n_wardrobe: {
+      kicker: "الدولاب",
+      text: [
+        "هدوم ستات قديمة، معلقة بترتيب. وفي النص، بدلة رجالي على علاقة، مقاسك بالظبط.",
+        "في جيب البدلة ورقة صغيرة: «كل مرة بتنسى. إنت اللي بتيجي. إنت اللي بتفضل.»",
+        "والدولاب بيفضل مفتوح وراك، وريحة العود بتزيد."
+      ],
+      choices: [ { t: "اقفل الدولاب واطلع", to: "n_oldwoman", set: ["read_note"] } ]
+    },
+
+    n_bag: {
+      kicker: "الشنطة التانية",
+      text: [
+        "الشنطة فيها هدوم أطفال مطبقة، مبلولة، وريحتها عود.",
+        "وجواها شنطة صغيرة، وجواها شنطة أصغر، وآخر واحدة فيها ورقة مطبوعة: «سلمى — {TODAY} — ١١:١٥».",
+        "التاريخ النهاردة. بس الورقة مصفرّة، وحروفها باهتة من خمس سنين على الأقل."
+      ],
+      choices: [
+        { t: "اقرا باقي الورقة", to: "n_name", set: ["read_name"] },
+        { t: "شيل الورقة في جيبك", to: "n_name", set: ["read_name", "took_paper"] },
+        { t: "اقفل الشنطة وابعد", to: "n_oldwoman" }
+      ]
+    },
+
+    n_name: {
+      kicker: "باقي الورقة",
+      text: [
+        "«المستلمة:» — وتحتها اسمك، بالكامل، بخط إيد مرعوش.",
+        "وتحت الاسم، بخط أصغر: «متعدهاش تاني.»",
+        "بتحط الورقة في جيبك، وبتلاقي في جيبك ورقة تانية مطوية بنفس الطريقة."
+      ],
+      choices: [ { t: "اطلع من الأوضة", to: "n_oldwoman" } ]
+    },
+
+    n_oldwoman: {
+      kicker: "الست",
+      shake: true,
+      text: [
+        "ست لابسة أسود بتطلع من المطبخ. وشها مش باين من كتر الضلمة، وبتتحرك ببطء زي اللي متعوّد.",
+        "«جبتِ الشنطة.» بتقول. «متأخر خمس سنين.»",
+        "بتقرب خطوة، وبتفتح إيدها، والشنطة في إيدك بقت تقيلة أكتر."
+      ],
+      choices: [
+        { t: "خمس سنين؟ أنا جاي النهاردة", to: "n_five", set: ["questioned"] },
+        { t: "اديها الشنطة واسكت", to: "n_handover", set: ["gave_bag"] },
+        { t: "اسألها: وخالتي فين؟", to: "n_ask_aunt", set: ["asked_aunt"] }
+      ]
+    },
+
+    n_five: {
+      kicker: "خمس سنين",
+      text: [
+        "«خمس سنين.» بتقولها تاني، وهي بتاخد الشنطة من إيدك. «زي كل مرة.»",
+        "«وكل مرة بتنسى. وكل مرة بترجع. وأنا بستقبل. دا شغلي.»",
+        "بتنزل الشنطة على الطرابيزة جنب التانية، والاتنين بيتقفلوا لوحدهم في نفس اللحظة."
+      ],
+      choices: [ { t: "كمّل", to: "route:confront" } ]
+    },
+
+    n_handover: {
+      kicker: "التسليم",
+      text: [
+        "بتديها الشنطة. بتشيلها بإيد واحدة، زي ما تكون فاضية.",
+        "بتنزلها على الطرابيزة جنب الشنطة التانية. «اقعد.»",
+        "الساعة لسه ١١:١٥، والكرسي في نص الأوضة بيتحرك لوحده شبر ناحيتك."
+      ],
+      choices: [ { t: "كمّل", to: "route:confront" } ]
+    },
+
+    n_ask_aunt: {
+      kicker: "خالتي فين",
+      text: [
+        "بتسكت. سكوت طويل، فيه صوت الساعة اللي مش شغالة.",
+        "«خالتك في الأوضة.» بتقول. «زي كل مرة.»",
+        "والباب اللي وراها بيفتح لوحده على سواد."
+      ],
+      choices: [ { t: "كمّل", to: "route:confront" } ]
+    },
+
+    n_confront_blind: {
+      kicker: "آخر قرار",
+      shake: true,
+      text: [
+        "الست بتقرب خطوة، وريحة العود بقت في زورك.",
+        "«الشقة بتستقبل.» بتقول. «الشنطة بتتوصل. وأنت بتقعد. كل مرة.»",
+        "الساعة لسه ١١:١٥. الباب وراها مفتوح على كوريدور ضلمة، والكرسي جنبك لسه دافي."
+      ],
+      choices: [
+        { t: "اجري من الباب", to: "route:exit" },
+        { t: "اقعد على الكرسي", to: "e_stay" },
+        { t: "اسألها: إنتي مين؟", to: "n_who" }
+      ]
+    },
+
+    n_who: {
+      kicker: "إنتي مين",
+      text: [
+        "«أنا اللي بتفتح.» بتقولها وهي بتبص على الشنطتين. «وأنا اللي بتقفل.»",
+        "«وإنت، كل مرة، بتفضل هنا. ومحدش بيفتكرك، إلا المراية.»"
+      ],
+      choices: [
+        { t: "اجري من الباب", to: "route:exit" },
+        { t: "اقعد على الكرسي", to: "e_stay" }
+      ]
+    },
+
+    n_confront_truth: {
+      kicker: "آخر قرار",
+      shake: true,
+      text: [
+        "الورقة في جيبك بقت تقيلة زي الحجر. الست بتقرب، وبتقول: «الشنطة بتتوصل. كل مرة بتتوصل.»",
+        "ورا الصور على الحيطة، في صور تانية — ناس تانية، كلهم واقفين جنبها بنفس الطريقة، وكلهم باصين في نفس الاتجاه: ناحيتك.",
+        "«إنت فاكر.» بتقول، وصوتها بيتغير. «إنت أول واحد يفتكر.»"
+      ],
+      choices: [
+        { t: "أنا مش هقعد. أنا فاكر كل مرة", to: "e_break" },
+        { t: "اجري من الباب", to: "route:exit" },
+        { t: "اقعد جنبها", to: "e_stay" }
+      ]
+    },
+
+    e_stay: {
+      end: true, num: 1, title: "اللي ساكن في ٣٠٣", kicker: "نهاية ١ من ٤",
+      text: [
+        "بتقعد على الكرسي، والشنطة بتنزل من إيدك لوحدها.",
+        "الست بتحط إيدها على كتفك. إيد باردة زي بلاط المطبخ. «خلاص. ارتاحتي.»",
+        "الساعة بتمشي. أول مرة من خمس سنين.",
+        "الصبح، البواب بيطلع يفتح الشبابيك. الشقة ٣٠٣ نضيفة، والملاءات البيضا اتشالت. وفي الأوضة واحدة قاعدة على الكرسي، ماسكة شنطة، مش عايزة تخرج.",
+        "البواب بيقفل الباب ويقول: «أهلاً بيكي يا هانم.»",
+        "وبعد أسبوع، حد بيخبط جرس ٣٠٣. إنت اللي هتفتح."
+      ]
+    },
+
+    e_mirror: {
+      end: true, num: 2, title: "المراية", kicker: "نهاية ٢ من ٤",
+      text: [
+        "بتجري من الباب. السلم بيوديك للمدخل، والمدخل بيوديك للشارع.",
+        "الشمس طالعة، والقهاوي بتفتح، وواحد بيبيع ترمس. بتتنفس لأول مرة من ساعة.",
+        "بس في انعكاسك في شباك العربية اللي عدّت: الشنطة لسه في إيدك، وأنت مش شايلة حاجة.",
+        "بتوصل بيتك، بتفتح مراية الحمام تغسل وشك. الانعكاس بيبص لك، وبيبتسم قبلك بنص ثانية.",
+        "من يومها، كل مراية بتشوفها بتعرف عنك حاجة قبل ما تعرفها إنت. وإنت مش عارفة هي مين.",
+        "وفي عمارة رقم ٧، الكوريدور لسه فيه مراية. والمراية لسه فيها واحدة واقفة، ماسكة شنطة، مستنية اللي بعده."
+      ]
+    },
+
+    e_escape: {
+      end: true, num: 3, title: "خرجت، بس مش لوحدك", kicker: "نهاية ٣ من ٤",
+      text: [
+        "بتجري. الباب، الكوريدور، السلم، المدخل، الشارع. بتجري لحد ما رجلك توجعك.",
+        "بتوصل بيتك. بتقفل الباب بالمفتاح والتلات ترباس، وبتشرب مية، وبتضحك ضحكة قصيرة.",
+        "الساعة ١١:١٥.",
+        "وبعد شوية، بتسمع صوت كرسي بيتحرك في الأوضة اللي جانبية. وإنت ساكنة لوحدك.",
+        "بتفتح الباب. الكرسي في نص الأوضة، متحرك من مكانه، وفوقه شنطة.",
+        "شنطة خالتك. اللي لسه في إيدك."
+      ]
+    },
+
+    e_break: {
+      end: true, num: 4, title: "كسر الحلقة", kicker: "نهاية ٤ من ٤",
+      text: [
+        "«أنا مش هقعد. أنا فاكر.»",
+        "الست بتسكت. أول مرة بتسكت.",
+        "بتطلع الورقة المصفرّة من جيبك وتحطها على الطرابيزة. التاريخ عليها: النهاردة، ١١:١٥، من خمس سنين. والتوقيع توقيعك.",
+        "«خالتي ماتت من خمس سنين.» بتقول، وصوتك ثابت. «وأنا اللي كنت جاي أسلّم الشنطة النهاردة. ليه؟»",
+        "الست بتقول: «عشان محدش بيرجع البضاعة.»",
+        "وبعدين بتضيف، بصوت أهدى: «ومحدش بيسأل. إنت أول واحد بيسأل.»",
+        "الكوريدور ورا الباب بيطفي لمبة لمبة. المراية بتقع من الحيطة وتتكسر، ومن غير صوت خالص.",
+        "بتنزل السلم. في المدخل، الراجل اللي كان قاعد في الضلمة مش موجود، والكرسي مليان تراب.",
+        "الصبح، رجعت تدور على عمارة رقم ٧. بين ٥ و٩ في محل موبايلات. رقم ٧ مش موجود.",
+        "بس إنت فاكرة. وأول مرة من خمس سنين، خالتك بترتاح في قبرها."
+      ]
+    }
+  }
+};
+
+window.ROUTES = {
+  confront: function (f) {
+    return (f.read_paper || f.read_name || f.read_note) ? "n_confront_truth" : "n_confront_blind";
+  },
+  exit: function (f) {
+    return (f.touched_mirror || f.broke_mirror || f.saw_hand) ? "e_mirror" : "e_escape";
+  }
+};
+</script>
+
+<script>
+(function () {
+  "use strict";
+  var STORY = window.STORY, ROUTES = window.ROUTES;
+  var app = document.getElementById("app");
+  var scene = document.getElementById("scene");
+  var stage = document.getElementById("stage");
+  var counterEl = document.getElementById("counter");
+  var seenEl = document.getElementById("seen");
+  var soundBtn = document.getElementById("soundBtn");
+  var flickEl = document.getElementById("flick");
+
+  var MONTHS = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+  function todayLabel() {
+    var d = new Date();
+    return d.getDate() + " " + MONTHS[d.getMonth()];
+  }
+
+  /* ---------- sound (generated, off by default) ---------- */
+  var SFX = {
+    ctx: null, on: false, nodes: [],
+    ensure: function () {
+      if (this.ctx) return this.ctx;
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      try { this.ctx = new AC(); } catch (e) { this.ctx = null; }
+      return this.ctx;
+    },
+    start: function () {
+      var c = this.ensure(); if (!c) return;
+      if (c.state === "suspended") c.resume();
+      if (this.nodes.length) return;
+      var g = c.createGain(); g.gain.value = 0.0001;
+      var lp = c.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 420;
+      var o1 = c.createOscillator(); o1.type = "sine"; o1.frequency.value = 55;
+      var o2 = c.createOscillator(); o2.type = "sine"; o2.frequency.value = 58.6;
+      var lfo = c.createOscillator(); lfo.type = "sine"; lfo.frequency.value = 0.11;
+      var lfoGain = c.createGain(); lfoGain.gain.value = 0.012;
+      o1.connect(g); o2.connect(g); g.connect(lp); lp.connect(c.destination);
+      lfo.connect(lfoGain); lfoGain.connect(g.gain);
+      g.gain.exponentialRampToValueAtTime(0.035, c.currentTime + 2.5);
+      o1.start(); o2.start(); lfo.start();
+      this.nodes = [o1, o2, lfo, g, lp];
+    },
+    stop: function () {
+      if (!this.ctx) return;
+      var c = this.ctx;
+      this.nodes.forEach(function (n) { try { n.stop ? n.stop() : n.disconnect(); } catch (e) {} });
+      this.nodes = [];
+      try { c.suspend(); } catch (e) {}
+    },
+    blip: function (freq) {
+      if (!this.on) return;
+      var c = this.ensure(); if (!c) return;
+      var o = c.createOscillator(), g = c.createGain();
+      o.type = "triangle"; o.frequency.value = freq || 220;
+      g.gain.value = 0.0001;
+      o.connect(g); g.connect(c.destination);
+      var t = c.currentTime;
+      g.gain.exponentialRampToValueAtTime(0.06, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
+      o.start(t); o.stop(t + 0.3);
+    },
+    thud: function () {
+      if (!this.on) return;
+      var c = this.ensure(); if (!c) return;
+      var o = c.createOscillator(), g = c.createGain();
+      o.type = "sine"; o.frequency.setValueAtTime(90, c.currentTime);
+      o.frequency.exponentialRampToValueAtTime(38, c.currentTime + 0.5);
+      g.gain.value = 0.0001;
+      o.connect(g); g.connect(c.destination);
+      var t = c.currentTime;
+      g.gain.exponentialRampToValueAtTime(0.16, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.6);
+      o.start(t); o.stop(t + 0.65);
+    }
+  };
+
+  soundBtn.addEventListener("click", function () {
+    SFX.on = !SFX.on;
+    soundBtn.setAttribute("aria-pressed", SFX.on ? "true" : "false");
+    soundBtn.textContent = SFX.on ? "🔊 الصوت شغال" : "🔇 الصوت مقفول";
+    if (SFX.on) { SFX.start(); SFX.blip(180); } else { SFX.stop(); }
+  });
+
+  /* ---------- state ---------- */
+  var state = { flags: {}, choices: 0, seen: loadSeen() };
+
+  function loadSeen() {
+    try {
+      var raw = localStorage.getItem("shakka_endings");
+      var arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) { return []; }
+  }
+  function saveSeen() {
+    try { localStorage.setItem("shakka_endings", JSON.stringify(state.seen)); } catch (e) {}
+  }
+  function paintMeta() {
+    counterEl.textContent = "قراراتك: " + state.choices;
+    seenEl.textContent = "نهايات اكتشفتها: " + state.seen.length + "/" + STORY.endingsTotal;
+  }
+
+  function withToday(s) { return String(s).replace(/\{TODAY\}/g, todayLabel()); }
+
+  function resolve(target) {
+    if (target.indexOf("route:") === 0) {
+      var key = target.slice(6);
+      var fn = ROUTES[key];
+      return fn ? fn(state.flags) : STORY.start;
+    }
+    return target;
+  }
+
+  function bump(fx) {
+    if (fx.shake) {
+      app.classList.remove("shake");
+      void app.offsetWidth;
+      app.classList.add("shake");
+      if (navigator.vibrate) { try { navigator.vibrate(30); } catch (e) {} }
+    }
+    if (fx.flash) {
+      flickEl.classList.remove("on");
+      void flickEl.offsetWidth;
+      flickEl.classList.add("on");
+    }
+  }
+
+  function render(id) {
+    var node = STORY.nodes[id];
+    if (!node) { console.warn("missing node", id); return; }
+    scene.innerHTML = "";
+    stage.scrollTop = 0;
+
+    if (node.end) { renderEnding(node, id); return; }
+
+    var wrap = document.createElement("div");
+    wrap.className = "fade";
+
+    if (node.kicker) {
+      var k = document.createElement("p");
+      k.className = "kicker";
+      k.textContent = withToday(node.kicker);
+      wrap.appendChild(k);
+    }
+
+    var textBox = document.createElement("div");
+    textBox.className = "text";
+    node.text.forEach(function (t) {
+      var p = document.createElement("p");
+      p.textContent = withToday(t);
+      if (/^«/.test(t)) p.className = "whisper";
+      textBox.appendChild(p);
+    });
+    if (node.extra) {
+      node.extra.forEach(function (e) {
+        if (state.flags[e.flag]) {
+          var p2 = document.createElement("p");
+          p2.className = "dread";
+          p2.textContent = withToday(e.text);
+          textBox.appendChild(p2);
+        }
+      });
+    }
+    wrap.appendChild(textBox);
+
+    var box = document.createElement("div");
+    box.className = "choices";
+    node.choices.forEach(function (c, i) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "choice";
+      var num = document.createElement("span");
+      num.className = "n";
+      num.textContent = (i + 1) + ".";
+      b.appendChild(num);
+      b.appendChild(document.createTextNode(c.t));
+      b.addEventListener("click", function () { pick(node, c); });
+      box.appendChild(b);
+    });
+    wrap.appendChild(box);
+    scene.appendChild(wrap);
+
+    if (node.shake) { bump({ shake: true, flash: true }); SFX.thud(); }
+  }
+
+  function pick(node, choice) {
+    state.choices += 1;
+    if (choice.set) { choice.set.forEach(function (f) { state.flags[f] = true; }); }
+    if (choice.shake) bump({ shake: true, flash: true });
+    if (choice.sfx === "thud") SFX.thud(); else SFX.blip(200 + Math.random() * 60);
+    paintMeta();
+    render(resolve(choice.to));
+  }
+
+  function renderEnding(node, id) {
+    var seenNow = state.seen.indexOf(node.num) === -1;
+    if (seenNow) { state.seen.push(node.num); saveSeen(); }
+
+    var wrap = document.createElement("div");
+    wrap.className = "ending";
+
+    var k = document.createElement("p");
+    k.className = "ekicker";
+    k.textContent = node.kicker;
+    wrap.appendChild(k);
+
+    var h = document.createElement("h1");
+    h.textContent = node.title;
+    wrap.appendChild(h);
+
+    var textBox = document.createElement("div");
+    textBox.className = "text";
+    node.text.forEach(function (t) {
+      var p = document.createElement("p");
+      p.textContent = withToday(t);
+      textBox.appendChild(p);
+    });
+    wrap.appendChild(textBox);
+
+    var meta = document.createElement("div");
+    meta.className = "meta";
+    var p1 = document.createElement("span"); p1.className = "pill";
+    p1.textContent = "قراراتك: " + state.choices;
+    var p2 = document.createElement("span"); p2.className = "pill";
+    p2.textContent = "نهايات اكتشفتها: " + state.seen.length + "/" + STORY.endingsTotal;
+    meta.appendChild(p1); meta.appendChild(p2);
+    wrap.appendChild(meta);
+
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "restart";
+    btn.textContent = "ابدأ من جديد";
+    btn.addEventListener("click", function () { restart(); });
+    wrap.appendChild(btn);
+
+    var hint = document.createElement("p");
+    hint.className = "hint";
+    hint.textContent = state.seen.length < STORY.endingsTotal
+      ? "فيه " + (STORY.endingsTotal - 1) + " نهايات تانية. اختيارات مختلفة، نهاية مختلفة."
+      : "شوفت كل النهايات. عارفة إن فيه حاجة في الشقة كانت مستنياك، صح؟";
+    wrap.appendChild(hint);
+
+    scene.appendChild(wrap);
+    paintMeta();
+    stage.scrollTop = 0;
+    if (seenNow) SFX.thud();
+  }
+
+  function restart() {
+    state.flags = {};
+    state.choices = 0;
+    paintMeta();
+    render(STORY.start);
+    SFX.blip(240);
+  }
+
+  /* ---------- grain canvas ---------- */
+  var canvas = document.getElementById("grain");
+  var ctx = canvas.getContext("2d");
+  var W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+  function sizeCanvas() {
+    W = canvas.width = Math.floor(window.innerWidth * dpr);
+    H = canvas.height = Math.floor(window.innerHeight * dpr);
+  }
+  sizeCanvas();
+  window.addEventListener("resize", sizeCanvas);
+
+  var last = 0;
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function frame(ts) {
+    if (!reduce && ts - last > 90) {
+      last = ts;
+      var img = ctx.createImageData(W, H);
+      var d = img.data;
+      for (var i = 0; i < d.length; i += 4) {
+        var v = (Math.random() * 255) | 0;
+        d[i] = v; d[i + 1] = v; d[i + 2] = v; d[i + 3] = 26;
+      }
+      ctx.putImageData(img, 0, 0);
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  paintMeta();
+  render(STORY.start);
+})();
+</script>
+</body>
+</html>
